@@ -85,7 +85,7 @@ def main():
         return
     if not is_logged_in():
         render_brand('Belépés')
-        login_screen('Bábolna Sped<br>alkalmazások',
+        login_screen('Web alkalmazások',
                      'Lépj be céges Google-fiókoddal. Belépés után azokat a kimutatásokat látod, '
                      'amelyekhez jogot kaptál.')
         return
