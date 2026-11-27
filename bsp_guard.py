@@ -162,7 +162,8 @@ def current_email() -> str:
 
 
 def setup_error_screen(problem: str):
-    _card('Beállítási hiba', html.escape(problem), 'deny')
+    with _centered():
+        _card('Beállítási hiba', html.escape(problem), 'deny')
 
 
 def order_key(app: dict):
@@ -215,22 +216,42 @@ def apps_menu_html(current_key: str | None = None) -> str:
             f'<div class="bsp-menu">{home}{items}</div></details>')
 
 
+@st.cache_data(show_spinner=False)
+def _logo64() -> str:
+    """A repó assets/logo_ui.png fájlja base64-ben (ha nincs, üres)."""
+    import base64
+    from pathlib import Path
+
+    for base in (Path(__file__).parent, Path.cwd()):
+        f = base / 'assets' / 'logo_ui.png'
+        if f.exists():
+            return base64.b64encode(f.read_bytes()).decode()
+    return ''
+
+
 def _card(title: str, text: str, tone: str = 'info'):
     accent = YELLOW if tone == 'info' else '#E9A3A3'
-    st.markdown(f'''<div style="max-width:560px;margin:48px auto 16px;background:#fff;border:1px solid {BORDER};
-        border-top:6px solid {accent};border-radius:16px;padding:28px 32px;text-align:center">
-        <h2 style="margin:0 0 8px;color:{NAVY};font-family:Montserrat,sans-serif">{title}</h2>
-        <p style="margin:0;color:{MUTED};font-size:15px">{text}</p></div>''', unsafe_allow_html=True)
+    logo = _logo64()
+    logo_html = (f'<img src="data:image/png;base64,{logo}" alt="Bábolna Sped" '
+                 'style="height:72px;display:block;margin:0 auto 18px">') if logo else ''
+    st.markdown(f'''<div style="margin:48px 0 14px;background:#fff;border:1px solid {BORDER};border-radius:16px;
+        overflow:hidden;text-align:center;box-shadow:0 6px 24px rgba(42,55,86,.06)">
+        <div style="height:6px;background:{accent}"></div>
+        <div style="padding:30px 32px 28px">{logo_html}
+        <div style="margin:0 0 10px;color:{NAVY};font-family:Montserrat,sans-serif;font-weight:700;
+             font-size:26px;line-height:1.25;text-wrap:balance">{title}</div>
+        <div style="margin:0;color:{MUTED};font-size:15px;line-height:1.55">{text}</div></div></div>''',
+                unsafe_allow_html=True)
 
 
 def _centered():
-    return st.columns([1, 1.2, 1])[1]
+    return st.columns([1, 1.3, 1])[1]
 
 
 def login_screen(title='Belépés szükséges',
                  text='Ez az alkalmazás csak engedélyezett Google-fiókkal használható.'):
-    _card(title, text)
     with _centered():
+        _card(title, text)
         if st.button('Belépés Google-fiókkal', type='primary', width='stretch'):
             st.login()
 
@@ -252,8 +273,8 @@ def require_access(app_key: str) -> dict:
         st.stop()
     email = current_email()
     if not email or st.user.get('email_verified') is False:
-        _card('Ellenőrizetlen fiók', 'Ezzel a Google-fiókkal nem lehet belépni.', 'deny')
         with _centered():
+            _card('Ellenőrizetlen fiók', 'Ezzel a Google-fiókkal nem lehet belépni.', 'deny')
             logout_button(key='bsp_logout_unverified', wide=True)
         st.stop()
     try:
@@ -264,10 +285,10 @@ def require_access(app_key: str) -> dict:
     if not ok:
         portal = portal_settings().get('portal_url', '')
         link = f' <a href="{portal}" target="_top">Vissza a portálra</a>' if portal else ''
-        _card('Nincs hozzáférésed',
-              f'A(z) <b>{html.escape(email)}</b> fiók ehhez az alkalmazáshoz nem kapott jogot. '
-              f'Kérj hozzáférést az adminisztrátortól.{link}', 'deny')
         with _centered():
+            _card('Nincs hozzáférésed',
+                  f'A(z) <b>{html.escape(email)}</b> fiók ehhez az alkalmazáshoz nem kapott jogot. '
+                  f'Kérj hozzáférést az adminisztrátortól.{link}', 'deny')
             logout_button('Kilépés / másik fiók', key='bsp_logout_denied', wide=True)
         st.stop()
     return {'email': email, 'name': st.user.get('name') or email, 'admin': email in admin_emails()}
