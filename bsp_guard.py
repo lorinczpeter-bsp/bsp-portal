@@ -181,12 +181,12 @@ def login_screen(title='Belépés szükséges',
                  text='Ez az alkalmazás csak engedélyezett Google-fiókkal használható.'):
     _card(title, text)
     with _centered():
-        if st.button('Belépés Google-fiókkal', type='primary', use_container_width=True):
+        if st.button('Belépés Google-fiókkal', type='primary', width='stretch'):
             st.login()
 
 
 def logout_button(label='Kilépés', key='bsp_logout', wide=False):
-    if st.button(label, key=key, use_container_width=wide):
+    if st.button(label, key=key, width='stretch' if wide else 'content'):
         st.logout()
 
 

@@ -36,10 +36,12 @@ def apps_editor(apps: list[dict]):
                'Az URL az app Streamlit címe. Inaktív app senkinek sem jelenik meg.')
     df = pd.DataFrame(apps or [], columns=APP_COLUMNS)
     df['sorrend'] = pd.to_numeric(df['sorrend'], errors='coerce')
-    df['aktiv'] = [is_active(v) for v in df['aktiv']]
+    df['aktiv'] = pd.Series([is_active(v) for v in df['aktiv']], index=df.index, dtype=bool)
+    for col in ('kulcs', 'nev', 'leiras', 'url'):
+        df[col] = df[col].astype(str)
     with st.form('apps_form', border=False):
         edited = st.data_editor(
-            df, num_rows='dynamic', use_container_width=True, hide_index=True, key='apps_editor',
+            df, num_rows='dynamic', width='stretch', hide_index=True, key='apps_editor',
             column_config={
                 'kulcs': st.column_config.TextColumn('Kulcs', required=True, max_chars=40),
                 'nev': st.column_config.TextColumn('Név', required=True),
@@ -88,13 +90,14 @@ def perms_editor(apps: list[dict], perms: list[dict]):
     granted = {(p['email'], p['app']) for p in perms}
     df = pd.DataFrame([{'email': e, **{k: (e, k) in granted for k in keys}} for e in emails],
                       columns=['email'] + keys)
+    df['email'] = df['email'].astype(str)
     for k in keys:
         df[k] = df[k].astype(bool)
     config = {'email': st.column_config.TextColumn('Google-fiók (e-mail)', required=True, width='medium')}
     config.update({a['kulcs']: st.column_config.CheckboxColumn(a['nev'] or a['kulcs'], default=False)
                    for a in apps})
     with st.form('perms_form', border=False):
-        edited = st.data_editor(df, num_rows='dynamic', use_container_width=True, hide_index=True,
+        edited = st.data_editor(df, num_rows='dynamic', width='stretch', hide_index=True,
                                 column_config=config, key='perms_editor')
         if not st.form_submit_button('Jogosultságok mentése', type='primary'):
             return
@@ -125,7 +128,7 @@ def render_admin():
     left.markdown('<div class="note">A változtatások a Google Sheetbe íródnak. '
                   'Az adminok listáját a Streamlit Secrets <code>[portal] admin_emails</code> sora adja.</div>',
                   unsafe_allow_html=True)
-    if right.button('Táblázat újraolvasása', use_container_width=True):
+    if right.button('Táblázat újraolvasása', width='stretch'):
         load_permissions.clear()
         st.rerun()
     apps_editor(apps)
