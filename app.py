@@ -7,8 +7,8 @@ from pathlib import Path
 
 import streamlit as st
 
-from bsp_guard import (GuardError, admin_emails, allowed_app_keys, auth_problem, current_email, is_logged_in,
-                       load_permissions, login_screen, logout_button, setup_error_screen)
+from bsp_guard import (GuardError, admin_emails, allowed_app_keys, apps_menu_html, auth_problem, current_email, is_logged_in,
+                       load_permissions, login_screen, logout_button, order_key, setup_error_screen)
 
 ROOT = Path(__file__).parent
 NAVY, YELLOW, BG, BORDER, MUTED = '#2A3756', '#F2E47D', '#F4F5F8', '#E3E6EC', '#5B6475'
@@ -58,14 +58,9 @@ def render_brand(current: str):
     who = html.escape(current_email())
     st.markdown(f'''<div class="topbar"><div class="topbar-in">
       <img src="data:image/png;base64,{asset64('logo_ui.png')}" alt="Bábolna Sped">
-      <div class="crumb"><span class="apps">Alkalmazások</span><span class="sep">/</span>
+      <div class="crumb">{apps_menu_html("portal") if current_email() else '<span class="apps">Alkalmazások</span>'}<span class="sep">/</span>
       <span class="cur">{html.escape(current)}</span></div>
       {f'<span class="who">{who}</span>' if who else ''}</div></div>''', unsafe_allow_html=True)
-
-
-def order_key(app: dict):
-    s = str(app.get('sorrend', '')).strip()
-    return (int(s) if s.lstrip('-').isdigit() else 999, app.get('nev', '').lower())
 
 
 def render_tiles(apps: list[dict]):
