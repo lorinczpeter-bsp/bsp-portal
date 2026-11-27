@@ -6,24 +6,53 @@ import re
 import pandas as pd
 import streamlit as st
 
-from bsp_guard import (APP_COLUMNS, APPS_SHEET, PERM_COLUMNS, PERMS_SHEET, admin_emails, is_active,
-                       load_permissions, norm, spreadsheet)
+from bsp_guard import (APP_COLUMNS, APPS_SHEET, PERM_COLUMNS, PERMS_SHEET, GuardError, admin_emails, is_active,
+                       load_permissions, norm, service_account_info, spreadsheet)
 
 KEY_RE = re.compile(r'^[a-z0-9][a-z0-9_-]{1,39}$')
 EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
 
 
+def _explain(exc) -> str:
+    code = getattr(exc, 'code', None)
+    try:
+        sa = service_account_info().get('client_email', 'a szolgáltatásfiók')
+    except Exception:
+        sa = 'a szolgáltatásfiók'
+    if code == 403:
+        return (f'A Google nem engedi az írást (403). Oszd meg a táblázatot **Szerkesztő** joggal ezzel a címmel: '
+                f'{sa} – a Megtekintő jog nem elég.')
+    if code == 404:
+        return 'A táblázat nem található (404). Ellenőrizd a Secretsben a sheet_id értékét.'
+    if code == 429:
+        return 'Túl sok kérés a Google felé (429). Várj egy percet, és próbáld újra.'
+    return f'Google Sheets hiba ({code or "ismeretlen"}): {exc}'
+
+
 def write_table(name: str, columns: list[str], rows: list[list]):
     import gspread
 
-    sh = spreadsheet()
     try:
-        ws = sh.worksheet(name)
-    except gspread.WorksheetNotFound:
-        ws = sh.add_worksheet(title=name, rows=max(100, len(rows) + 20), cols=len(columns))
-    ws.clear()
-    ws.update(values=[columns] + rows, range_name='A1', value_input_option='RAW')
-    load_permissions.clear()
+        sh = spreadsheet()
+        try:
+            ws = sh.worksheet(name)
+        except gspread.WorksheetNotFound:
+            ws = sh.add_worksheet(title=name, rows=max(100, len(rows) + 20), cols=len(columns))
+        ws.clear()
+        ws.update(values=[columns] + rows, range_name='A1', value_input_option='RAW')
+    except gspread.exceptions.APIError as exc:
+        raise GuardError(_explain(exc)) from exc
+    finally:
+        load_permissions.clear()
+
+
+def _save(name: str, columns: list[str], rows: list[list]) -> bool:
+    try:
+        write_table(name, columns, rows)
+        return True
+    except GuardError as exc:
+        st.error(f'Nem sikerült menteni. {exc}')
+        return False
 
 
 def _clean(value) -> str:
@@ -73,7 +102,8 @@ def apps_editor(apps: list[dict]):
     if errors:
         st.error('Nem mentettem:\n\n- ' + '\n- '.join(errors))
         return
-    write_table(APPS_SHEET, APP_COLUMNS, rows)
+    if not _save(APPS_SHEET, APP_COLUMNS, rows):
+        return
     st.success(f'Elmentve: {len(rows)} alkalmazás.')
     st.rerun()
 
@@ -115,7 +145,8 @@ def perms_editor(apps: list[dict], perms: list[dict]):
     if errors:
         st.error('Nem mentettem:\n\n- ' + '\n- '.join(errors))
         return
-    write_table(PERMS_SHEET, PERM_COLUMNS, rows)
+    if not _save(PERMS_SHEET, PERM_COLUMNS, rows):
+        return
     st.success(f'Elmentve: {len(seen)} fiók, {len(rows)} jogosultság. Az appokban legfeljebb 2 percen belül érvényes.')
     st.rerun()
 
