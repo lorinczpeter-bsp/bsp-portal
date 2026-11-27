@@ -208,7 +208,7 @@ def apps_menu_html(current_key: str | None = None) -> str:
     esc = lambda v: html.escape(str(v or ''), quote=True)
     items = ''.join(f'<a href="{esc(a["url"])}" target="_top" class="{"cur" if a["kulcs"] == current_key else ""}">'
                     f'{esc(a["nev"] or a["kulcs"])}</a>' for a in apps)
-    if not items:
+    if not items and email:
         items = '<div class="empty">Nincs engedélyezett alkalmazás.</div>'
     home = (f'<a class="home{" cur" if current_key == "portal" else ""}" href="{esc(portal)}" target="_top">'
             '⌂ Portál – összes alkalmazás</a><hr>') if portal else ''
