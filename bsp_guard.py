@@ -225,21 +225,39 @@ def _logo64() -> str:
     for base in (Path(__file__).parent, Path.cwd()):
         f = base / 'assets' / 'logo_ui.png'
         if f.exists():
-            return base64.b64encode(f.read_bytes()).decode()
+            data = f.read_bytes()
+            try:  # a logó körüli üres margó levágása, hogy a látható rész szélessége pontosan illeszthető legyen
+                import io
+
+                from PIL import Image, ImageOps
+
+                im = Image.open(io.BytesIO(data)).convert('RGBA')
+                flat = Image.new('RGBA', im.size, (255, 255, 255, 255))
+                flat.alpha_composite(im)
+                box = ImageOps.invert(flat.convert('L')).point(lambda v: 255 if v > 12 else 0).getbbox()
+                if box:
+                    buf = io.BytesIO()
+                    im.crop(box).save(buf, format='PNG')
+                    data = buf.getvalue()
+            except Exception:
+                pass
+            return base64.b64encode(data).decode()
     return ''
 
 
 def _card(title: str, text: str, tone: str = 'info'):
     accent = YELLOW if tone == 'info' else '#E9A3A3'
     logo = _logo64()
+    # A logó pontosan olyan széles, mint a cím (width:0 + min-width:100% a cím szélességéhez igazít).
     logo_html = (f'<img src="data:image/png;base64,{logo}" alt="Bábolna Sped" '
-                 'style="height:72px;display:block;margin:0 auto 18px">') if logo else ''
+                 'style="display:block;width:0;min-width:100%;height:auto;margin:0 0 20px">') if logo else ''
     st.markdown(f'''<div style="margin:48px 0 14px;background:#fff;border:1px solid {BORDER};border-radius:16px;
         overflow:hidden;text-align:center;box-shadow:0 6px 24px rgba(42,55,86,.06)">
         <div style="height:6px;background:{accent}"></div>
-        <div style="padding:30px 32px 28px">{logo_html}
-        <div style="margin:0 0 10px;color:{NAVY};font-family:Montserrat,sans-serif;font-weight:700;
-             font-size:26px;line-height:1.25;text-wrap:balance">{title}</div>
+        <div style="padding:32px 32px 28px">
+        <div style="display:inline-flex;flex-direction:column;max-width:100%;margin:0 0 10px">{logo_html}
+        <div style="color:{NAVY};font-family:Montserrat,sans-serif;font-weight:700;
+             font-size:26px;line-height:1.25">{title}</div></div>
         <div style="margin:0;color:{MUTED};font-size:15px;line-height:1.55">{text}</div></div></div>''',
                 unsafe_allow_html=True)
 
