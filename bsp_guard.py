@@ -18,6 +18,7 @@ Szükséges Secrets (Streamlit Cloud → Settings → Secrets), minta: .streamli
 from __future__ import annotations
 
 import html
+from urllib.parse import urlparse
 
 import streamlit as st
 
@@ -118,8 +119,50 @@ def allowed_app_keys(email: str) -> set[str]:
     return {p['app'] for p in perms if p['email'] == email} & active
 
 
+AUTH_KEYS = ('redirect_uri', 'cookie_secret', 'client_id', 'client_secret', 'server_metadata_url')
+
+
+def auth_problem() -> str | None:
+    """Érthető magyar hibaüzenet, ha a Google-belépés nincs jól beállítva a Secretsben; különben None."""
+    try:
+        auth = st.secrets.get('auth')
+    except FileNotFoundError:
+        return ('A Secrets mező üres vagy nincs elmentve. Settings → Secrets: másold be a mintát, '
+                'mentsd, majd indítsd újra az appot (Reboot).')
+    except Exception as exc:  # pl. TOML formai hiba a Secrets mezőben
+        return f'A Secrets mező nem olvasható (formai hiba?): {exc}'
+    if not auth:
+        return ('A Secretsből hiányzik az [auth] szakasz, vagy a Secrets nincs elmentve. '
+                'Settings → Secrets: másold be az [auth] blokkot, mentsd, majd indítsd újra az appot (Reboot).')
+    missing = [k for k in AUTH_KEYS if not str(auth.get(k, '')).strip()]
+    if missing:
+        return 'Az [auth] szakaszból hiányzik: ' + ', '.join(missing) + '.'
+    redirect = str(auth['redirect_uri']).strip().rstrip('/')
+    if not redirect.endswith('/oauth2callback'):
+        return 'Az [auth] redirect_uri értéke az app címe + /oauth2callback legyen.'
+    try:
+        here = urlparse(str(getattr(st.context, 'url', '') or ''))
+    except Exception:
+        here = None
+    if here and here.scheme == 'https' and urlparse(redirect).netloc != here.netloc:
+        return (f'A redirect_uri ({redirect}) nem ennek az appnak a címe. '
+                f'Helyesen: https://{here.netloc}/oauth2callback – és ugyanezt vedd fel a Google OAuth kliensben is.')
+    return None
+
+
+def is_logged_in() -> bool:
+    try:
+        return bool(st.user.get('is_logged_in', False))
+    except Exception:
+        return False
+
+
 def current_email() -> str:
-    return norm(st.user.get('email')) if st.user.is_logged_in else ''
+    return norm(st.user.get('email')) if is_logged_in() else ''
+
+
+def setup_error_screen(problem: str):
+    _card('Beállítási hiba', html.escape(problem), 'deny')
 
 
 def _card(title: str, text: str, tone: str = 'info'):
@@ -150,7 +193,11 @@ def logout_button(label='Kilépés', key='bsp_logout', wide=False):
 def require_access(app_key: str) -> dict:
     """Csak belépett és jogosult felhasználónak engedi tovább az appot."""
     app_key = norm(app_key)
-    if not st.user.is_logged_in:
+    problem = auth_problem()
+    if problem:
+        setup_error_screen(problem)
+        st.stop()
+    if not is_logged_in():
         login_screen()
         st.stop()
     email = current_email()

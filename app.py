@@ -7,8 +7,8 @@ from pathlib import Path
 
 import streamlit as st
 
-from bsp_guard import (GuardError, admin_emails, allowed_app_keys, current_email, load_permissions,
-                       login_screen, logout_button)
+from bsp_guard import (GuardError, admin_emails, allowed_app_keys, auth_problem, current_email, is_logged_in,
+                       load_permissions, login_screen, logout_button, setup_error_screen)
 
 ROOT = Path(__file__).parent
 NAVY, YELLOW, BG, BORDER, MUTED = '#2A3756', '#F2E47D', '#F4F5F8', '#E3E6EC', '#5B6475'
@@ -83,7 +83,12 @@ def render_tiles(apps: list[dict]):
 def main():
     st.set_page_config(page_title='Alkalmazások | Bábolna Sped', page_icon=str(ROOT / 'assets' / 'logo_ui.png'),
                        layout='wide', initial_sidebar_state='collapsed')
-    if not st.user.is_logged_in:
+    problem = auth_problem()
+    if problem:
+        render_brand('Beállítás')
+        setup_error_screen(problem)
+        return
+    if not is_logged_in():
         render_brand('Belépés')
         login_screen('Bábolna Sped alkalmazások',
                      'Lépj be céges Google-fiókoddal. Belépés után azokat a kimutatásokat látod, '
