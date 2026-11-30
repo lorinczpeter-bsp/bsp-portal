@@ -171,49 +171,16 @@ def order_key(app: dict):
     return (int(s) if s.lstrip('-').isdigit() else 999, str(app.get('nev', '')).lower())
 
 
-MENU_CSS = f'''<style>
-details.bsp-apps{{position:relative;display:inline-block}}
-details.bsp-apps>summary{{list-style:none;cursor:pointer;background:rgba(255,255,255,.08);padding:9px 14px;
-  border-radius:10px;color:#fff;font-size:14px;user-select:none}}
-details.bsp-apps>summary::-webkit-details-marker{{display:none}}
-details.bsp-apps>summary:hover,details.bsp-apps[open]>summary{{background:rgba(255,255,255,.18)}}
-details.bsp-apps .bsp-menu{{position:absolute;left:0;top:calc(100% + 8px);z-index:1000;min-width:280px;background:#fff;
-  border:1px solid {BORDER};border-radius:12px;box-shadow:0 12px 32px rgba(42,55,86,.18);padding:6px}}
-details.bsp-apps .bsp-menu a{{display:block;padding:9px 12px;border-radius:8px;color:{NAVY}!important;
-  text-decoration:none!important;font-size:14px}}
-details.bsp-apps .bsp-menu a:hover{{background:#F4F5F8}}
-details.bsp-apps .bsp-menu a.cur{{background:{YELLOW};font-weight:600}}
-details.bsp-apps .bsp-menu .home{{font-weight:600}}
-details.bsp-apps .bsp-menu hr{{margin:6px 4px;border:0;border-top:1px solid {BORDER}}}
-details.bsp-apps .bsp-menu .empty{{padding:9px 12px;color:{MUTED};font-size:13px}}
-</style>'''
-
-
-def apps_menu_html(current_key: str | None = None) -> str:
-    """A felső sáv „Alkalmazások” eleme: lenyíló menü a portállal és a felhasználó engedélyezett appjaival.
+def portal_link_html(label: str = 'Alkalmazások') -> str:
+    """A felső sáv „Alkalmazások” eleme: kattintásra a portál főoldalára visz.
 
     Az app arculatában a régi ``<span class="apps">Alkalmazások</span>`` helyére kerül.
     """
-    current_key = norm(current_key)
     portal = str(portal_settings().get('portal_url', '')).strip()
-    apps = []
-    email = current_email()
-    if email:
-        try:
-            all_apps, _ = load_permissions()
-            allowed = allowed_app_keys(email)
-            apps = sorted([a for a in all_apps if a['kulcs'] in allowed], key=order_key)
-        except Exception:
-            apps = []
-    esc = lambda v: html.escape(str(v or ''), quote=True)
-    items = ''.join(f'<a href="{esc(a["url"])}" target="_top" class="{"cur" if a["kulcs"] == current_key else ""}">'
-                    f'{esc(a["nev"] or a["kulcs"])}</a>' for a in apps)
-    if not items and email:
-        items = '<div class="empty">Nincs engedélyezett alkalmazás.</div>'
-    home = (f'<a class="home{" cur" if current_key == "portal" else ""}" href="{esc(portal)}" target="_top">'
-            '⌂ Portál – összes alkalmazás</a><hr>') if portal else ''
-    return (MENU_CSS + '<details class="bsp-apps"><summary>Alkalmazások ▾</summary>'
-            f'<div class="bsp-menu">{home}{items}</div></details>')
+    if not portal:
+        return f'<span class="apps">{html.escape(label)}</span>'
+    return (f'<a class="apps" href="{html.escape(portal, quote=True)}" target="_top" '
+            f'style="color:#fff;text-decoration:none">{html.escape(label)}</a>')
 
 
 @st.cache_data(show_spinner=False)

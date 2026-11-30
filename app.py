@@ -7,7 +7,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from bsp_guard import (GuardError, admin_emails, allowed_app_keys, apps_menu_html, auth_problem, current_email, is_logged_in,
+from bsp_guard import (GuardError, admin_emails, allowed_app_keys, portal_link_html, auth_problem, current_email, is_logged_in,
                        load_permissions, login_screen, logout_button, order_key, setup_error_screen)
 
 ROOT = Path(__file__).parent
@@ -58,7 +58,7 @@ def render_brand(current: str):
     who = html.escape(current_email())
     st.markdown(f'''<div class="topbar"><div class="topbar-in">
       <img src="data:image/png;base64,{asset64('logo_ui.png')}" alt="Bábolna Sped">
-      <div class="crumb">{apps_menu_html("portal") if current_email() else '<span class="apps">Alkalmazások</span>'}<span class="sep">/</span>
+      <div class="crumb">{portal_link_html()}<span class="sep">/</span>
       <span class="cur">{html.escape(current)}</span></div>
       {f'<span class="who">{who}</span>' if who else ''}</div></div>''', unsafe_allow_html=True)
 

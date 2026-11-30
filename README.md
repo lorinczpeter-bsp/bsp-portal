@@ -36,8 +36,8 @@ szolgáltatásfiókkal olvassa és írja. A fülek az első mentéskor maguktól
    from bsp_guard import require_access
    user = require_access('korfuvar')   # az app kulcsa az admin felületről
    ```
-4. A felső sáv „Alkalmazások” eleme legyen működő appváltó: az arculatban a
-   `<span class="apps">Alkalmazások</span>` helyére `{apps_menu_html('korfuvar')}` kerüljön
-   (`from bsp_guard import apps_menu_html`). Lenyílik: Portál + a felhasználó engedélyezett appjai.
+4. A felső sáv „Alkalmazások” eleme vigyen vissza a portálra: az arculatban a
+   `<span class="apps">Alkalmazások</span>` helyére `{portal_link_html()}` kerüljön
+   (`from bsp_guard import portal_link_html`).
 5. Az app Secretsébe ugyanaz az `[auth]`, `[portal]` és `[gcp_service_account]` blokk kerül,
    de a `redirect_uri` az app **saját** címe + `/oauth2callback` (és ezt a Google kliensbe is fel kell venni).
