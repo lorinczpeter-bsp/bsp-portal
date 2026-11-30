@@ -65,6 +65,7 @@ def apps_editor(apps: list[dict]):
                'Az URL az app Streamlit címe. Inaktív app senkinek sem jelenik meg.')
     df = pd.DataFrame(apps or [], columns=APP_COLUMNS)
     df['sorrend'] = pd.to_numeric(df['sorrend'], errors='coerce')
+    df['sorrend'] = df['sorrend'].fillna(pd.Series(range(1, len(df) + 1), index=df.index, dtype=float))  # üres sorrend: a jelenlegi pozíció
     df['aktiv'] = pd.Series([is_active(v) for v in df['aktiv']], index=df.index, dtype=bool)
     for col in ('kulcs', 'nev', 'leiras', 'url'):
         df[col] = df[col].astype(str)

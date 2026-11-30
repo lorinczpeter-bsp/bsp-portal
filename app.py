@@ -46,13 +46,16 @@ def render_brand(current: str):
             transition:border-color .15s,box-shadow .15s,transform .15s}}
     a.tile:hover{{border-color:{NAVY};box-shadow:0 6px 18px rgba(42,55,86,.10);transform:translateY(-2px)}}
     a.tile .n{{font-family:Montserrat,sans-serif;font-weight:700;font-size:18px}}
-    a.tile .d{{font-size:14px;color:{MUTED};flex:1}}
+    a.tile .d{{font-size:13.5px;line-height:1.45;color:#7A8394;flex:1;display:-webkit-box;-webkit-line-clamp:2;
+               -webkit-box-orient:vertical;overflow:hidden;min-height:calc(2 * 1.45em);margin-bottom:6px}}
     a.tile .go{{align-self:flex-start;background:{YELLOW};color:{NAVY};font-weight:600;font-size:13px;
                padding:6px 12px;border-radius:8px}}
     [data-testid="stTabs"] [data-baseweb="tab-highlight"]{{background:{NAVY}}}
     div.stButton>button[kind="primary"],div.stFormSubmitButton>button[kind="primary"]{{background:{YELLOW};
         color:{NAVY};border:0;border-radius:10px;font-weight:600;min-height:44px}}
     [data-testid="stExpander"]{{background:#fff;border-radius:12px}}
+    .st-key-bsp_logout{{display:flex!important;justify-content:flex-end;width:100%!important}}
+    .st-key-bsp_logout>*,.st-key-bsp_logout button{{width:auto!important;flex:0 0 auto}}
     [data-testid="stAlert"]{{border-radius:12px}}
     </style>''', unsafe_allow_html=True)
     who = html.escape(current_email())
