@@ -150,6 +150,14 @@ def auth_problem() -> str | None:
     return None
 
 
+def auth_configured() -> bool:
+    """Van-e [auth] szakasz a Secretsben (átmeneti időszakban a régi jelszavas védelem maradhat helyette)."""
+    try:
+        return bool(st.secrets.get('auth'))
+    except Exception:
+        return False
+
+
 def is_logged_in() -> bool:
     try:
         return bool(st.user.get('is_logged_in', False))
